@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>StudySphere AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="modal" id="authModal">
+    <div class="modal-content">
+      <h2 id="authTitle">Sign Up</h2>
+      <input type="text" id="authName" placeholder="Your Name">
+      <input type="email" id="authEmail" placeholder="Email (for demo only)">
+      <input type="password" id="authPass" placeholder="Password">
+      <button onclick="handleAuth()" id="authBtn">Create Account</button>
+      <div class="modal-toggle">
+        <span id="authSwitch" onclick="toggleAuthMode()">Already have an account? Login</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="main">
+      <div class="header">
+        <div class="user-info">
+          <div class="streak-badge" id="streakBadge"><span class="material-icons-round" style="font-size:14px">local_fire_department</span> 1</div>
+          <div class="user-badge" id="userBadge">Guest</div>
+          <button class="icon-btn" onclick="logout()" title="Logout">
+            <span class="material-icons-round">logout</span>
+          </button>
+        </div>
+        <h1>StudySphere AI</h1>
+        <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px">Project by: YOUR NAME, Class 10</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('chat')">AI Chat</button>
+        <button class="tab-btn" onclick="switchTab('community')">Community</button>
+        <button class="tab-btn" onclick="switchTab('timepass')">Time Pass</button>
+        <button class="tab-btn" onclick="switchTab('mocktest')">Mock Test</button>
+        <button class="tab-btn" onclick="switchTab('courses')">Courses</button>
+        <button class="tab-btn" onclick="switchTab('expert')">Expert</button>
+      </div>
+
+      <div class="toolbar" id="chatToolbar">
+        <input type="text" id="searchInput" placeholder="Search chat..." oninput="searchChat()">
+        <button class="icon-btn" onclick="toggleTheme()" title="Dark Mode">
+          <span class="material-icons-round">dark_mode</span>
+        </button>
+        <button class="icon-btn" onclick="exportChatPDF()" title="Export PDF">
+          <span class="material-icons-round">picture_as_pdf</span>
+        </button>
+        <button class="icon-btn" onclick="inviteFriends()" title="Invite">
+          <span class="material-icons-round">person_add</span>
+        </button>
+      </div>
+
+      <div class="content-area">
+        <div id="chatTab">
+          <div id="chat">
+            <div class="msg bot" data-id="welcome">
+              <div class="sender">StudySphere AI</div>
+              <div class="msg-content">Hey! Ask me anything. Check Community tab to see what classmates are discussing.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="communityTab" class="hidden">
+          <div class="post-box">
+            <textarea id="postText" rows="3" placeholder="Ask a doubt, share notes, or review a course..."></textarea>
+            <div class="post-box-actions">
+              <button class="icon-btn" onclick="document.getElementById('postImageInput').click()" title="Add Image">
+                <span class="material-icons-round">image</span>
+              </button>
+              <input type="file" id="postImageInput" accept="image/*" onchange="handlePostImage(event)">
+              <button class="send-btn" onclick="createPost()">Post</button>
+            </div>
+          </div>
+          <div class="post-list" id="postList"></div>
+        </div>
+
+        <div id="timepassTab" class="hidden">
+          <h3 style="margin-bottom:16px">Quick Brain Breaks</h3>
+          <div class="activity-grid">
+            <div class="activity-card" onclick="startRiddle()">
+              <h4>🧠 Riddles</h4>
+              <p>5 science riddles</p>
+            </div>
+            <div class="activity-card" onclick="startWordGame()">
+              <h4>🔤 Word Scramble</h4>
+              <p>Unscramble terms</p>
+            </div>
+            <div class="activity-card" onclick="startFact()">
+              <h4>💡 Random Fact</h4>
+              <p>Learn something cool</p>
+            </div>
+            <div class="activity-card" onclick="startMeme()">
+              <h4>😂 Study Meme</h4>
+              <p>For motivation</p>
+            </div>
+          <div id="activityResult" style="margin-top:20px; padding:16px; background:var(--bg); border-radius:12px; display:none;"></div>
+        </div>
+
+        <div id="mocktestTab" class="hidden">
+          <div class="leaderboard">
+            <h3 style="margin-bottom:12px">🏆 Your Best Scores</h3>
+            <div id="leaderboardList"></div>
+          </div>
+          <div class="quiz-container" id="quizStart">
+            <h3>Professional Mock Test</h3>
+            <p style="color:var(--text-muted); margin: 12px 0 20px;">10 questions • 5 minutes • Class 10 Science</p>
+            <button class="send-btn" onclick="startMockTest()">Start Test</button>
+          </div>
+          <div class="quiz-container hidden" id="quizActive">
+            <div class="quiz-timer" id="quizTimer">05:00</div>
+            <div class="quiz-q" id="quizQuestion"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <button class="send-btn" onclick="nextQuestion()" id="nextBtn" style="display:none">Next Question</button>
+          </div>
+          <div class="quiz-container hidden" id="quizResult">
+            <h3>Test Complete!</h3>
+            <div class="quiz-score" id="finalScore"></div>
+            <p style="color:var(--text-muted); margin: 12px 0 20px;" id="scoreMsg"></p>
+            <div style="display:flex; gap:8px; justify-content:center;">
+              <button class="send-btn" onclick="startMockTest()">Retake Test</button>
+              <button class="send-btn" id="certBtn" onclick="downloadCertificate()" style="background:var(--success); display:none">Get Certificate</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="coursesTab" class="hidden">
+          <div class="filter-tags">
+            <div class="filter-tag active" onclick="filterCourses('all')">All</div>
+            <div class="filter-tag" onclick="filterCourses('tech')">Tech</div>
+            <div class="filter-tag" onclick="filterCourses('science')">Science</div>
+            <div class="filter-tag" onclick="filterCourses('business')">Business</div>
+            <div class="filter-tag" onclick="filterCourses('internship')">Internships</div>
+          </div>
+          <div class="course-list" id="courseList"></div>
+        </div>
+
+        <div id="expertTab" class="hidden">
+          <div class="expert-card">
+            <img src="https://ui-avatars.com/api/?name=Study+Expert&background=4F46E5&color=fff" alt="Expert">
+            <h4>Chat with Subject Expert</h4>
+            <p>Get 1-on-1 doubt solving from our expert tutors. Available 4PM-8PM IST.</p>
+            <a href="https://wa.me/91XXXXXXXXXX?text=Hi, I saw StudySphere AI and need help with..." class="whatsapp-btn" target="_blank">
+              <span class="material-icons-round">chat</span>
+              Chat on WhatsApp
+            </a>
+            <p style="font-size:0.75rem; margin-top:12px">Replace 91XXXXXXXXXX with your WhatsApp number in script.js</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area" id="chatInputArea">
+        <button class="icon-btn" onclick="document.getElementById('imageInput').click()" title="Add Picture">
+          <span class="material-icons-round">image</span>
+        </button>
+        <input type="file" id="imageInput" accept="image/*" onchange="handleImage(event)">
+        <input type="text" id="userInput" placeholder="Ask me anything..." />
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Ask</button>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="pomodoro">
+        <h3><span class="material-icons-round">timer</span> Study Timer</h3>
+        <div class="pomodoro-time" id="pomoTime">25:00</div>
+        <div class="pomodoro-status" id="pomoStatus">Focus Time</div>
+        <div class="pomodoro-btns">
+          <button class="icon-btn" onclick="startPomodoro()" title="Start"><span class="material-icons-round">play_arrow</span></button>
+          <button class="icon-btn" onclick="pausePomodoro()" title="Pause"><span class="material-icons-round">pause</span></button>
+          <button class="icon-btn" onclick="resetPomodoro()" title="Reset"><span class="material-icons-round">restart_alt</span></button>
+        </div>
+      </div>
+      <h3><span class="material-icons-round">bookmark</span> Saved Notes</h3>
+      <div class="sidebar-tools">
+        <button class="sidebar-btn" onclick="quizFromNotes()">Quiz Me</button>
+        <button class="sidebar-btn" onclick="flashcardsFromNotes()">Cards</button>
+        <button class="sidebar-btn" onclick="shareNotes()">Share</button>
+      </div>
+      <div id="savedList"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+  </html>
